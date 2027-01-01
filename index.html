@@ -969,7 +969,15 @@ window.FB_CONFIG = {"apiKey":"AIzaSyAFTHJvP7Jt9t6VXyCX81Fven-LetesV_c","authDoma
   const ready = authReady.then(bootstrap).then(() => true).catch(e => { console.error(e); return true; });
   const caps = { db, user, assets, downloads };
   window.claude = { use: async name => { await ready; return caps[name] || null; } };
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    let hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      const chk = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chk(); });
+      setInterval(chk, 30 * 60 * 1000);
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } hadCtl = true; });
+  }
 })();
 
 /* ===== Claude AI for the standalone app (uses the owner's own Anthropic API key) ===== */
