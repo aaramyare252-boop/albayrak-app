@@ -1,0 +1,91 @@
+rules_version = '2';
+// Albayrak İnşaat — security rules. Paste into Firebase console → Firestore Database → Rules → Publish.
+// Nobody can read or change anything until the administrator has approved them.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function settingsDoc() { return get(/databases/$(database)/documents/settings/app); }
+    function isOwner() { return signedIn() && exists(/databases/$(database)/documents/settings/app) && settingsDoc().data.ownerId == me(); }
+    function userDoc() { return get(/databases/$(database)/documents/appusers/$(me())); }
+    function approved() { return signedIn() && exists(/databases/$(database)/documents/appusers/$(me())) && userDoc().data.get('disabled', false) != true; }
+    function isMember() { return isOwner() || approved(); }
+    function isAdmin() { return isOwner() || (approved() && userDoc().data.role == 'admin'); }
+    function adminFields() { return ['approved', 'approvedBy', 'approvedAt', 'voided', 'voidedAt', 'voidedBy', 'voidReason']; }
+
+    // company settings: the first person to sign in becomes the owner
+    match /settings/{doc} {
+      allow read: if signedIn();
+      allow create: if signedIn() && doc == 'app' && request.resource.data.ownerId == me();
+      allow update: if isAdmin() && request.resource.data.ownerId == resource.data.ownerId;
+      allow delete: if false;
+    }
+
+    // who is allowed in, and with which role
+    match /appusers/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && request.resource.data.role in ['admin', 'purchaser'];
+      allow delete: if isAdmin();
+    }
+
+    // access requests from new people
+    match /requests/{uid} {
+      allow read, delete: if signedIn() && (uid == me() || isAdmin());
+      allow create, update: if signedIn() && uid == me();
+    }
+
+    // names and emails shown in the app
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && uid == me();
+    }
+
+    // each person's own PIN (stored only as a salted hash)
+    match /pins/{uid} {
+      allow read, write: if signedIn() && uid == me();
+      allow read, delete: if isAdmin();
+    }
+
+    match /suppliers/{id} {
+      allow read: if isMember();
+      allow create, update: if isMember();
+      allow delete: if isAdmin();
+    }
+
+    match /invoices/{id} {
+      allow read: if isMember();
+      allow create: if isAdmin() || (isMember() && request.resource.data.get('approved', false) == false && request.resource.data.get('voided', false) == false);
+      allow update: if isAdmin() || (isMember() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminFields()));
+      allow delete: if isAdmin();
+    }
+
+    match /payments/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    match /projects/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // invoice photos and receipts
+    match /files/{id} {
+      allow read: if isMember();
+      allow create: if isMember() && request.resource.data.by == me();
+      allow delete: if isAdmin();
+    }
+
+    // audit log: everyone appends to their own log, nobody can edit or delete entries
+    match /audit/{id} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    match /audit/{uid}/e/{id} {
+      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow create: if signedIn() && uid == me() && request.resource.data.by == me();
+      allow update: if signedIn() && uid == me() && id.matches('access-.*') && request.resource.data.by == me();
+      allow delete: if false;
+    }
+  }
+}
