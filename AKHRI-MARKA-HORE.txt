@@ -1,91 +1,34 @@
 ALBAYRAK İNŞAAT — APP-KA KOOXDA (3 taleefan, xog isku mid ah)
 ================================================================
 
-Kani waa app-ka saddexda qof:
+Link:  https://aaramyare252-boop.github.io/albayrak-app/
+
   • iPhone 18 Pro Max  → Maamulaha (Administrator) — adiga
   • iPhone 16 Pro Max  → Iibiye (Purchaser)
   • Samsung Ultra      → Iibiye (Purchaser)
 
-Xogta waxay ku jirtaa database-kaaga gaarka ah (Google Firebase, bilaash).
-Claude kuma xirna. Qof aadan oggolaan waxba ma arki karo.
+Database-ka (Firebase "albayrak-insaat", europe-west1) waa diyaar oo app-ka ayuu ku dhex jiraa.
+Wax config ah looma baahna.
 
+1) ADIGA (iPhone 18 Pro Max)
+   • Safari → fur linkiga kore.
+   • "Cusub? Samee akoon" → magac, email, password adag → Samee akoon.
+     Qofka ugu horreeya ee akoon sameeya = MAAMULAHA. Adiga marka hore samee.
+   • Samee PIN 6 god ah.
+   • Share ⬆️ → Add to Home Screen.
 
-TALLAABADA 1 — Samee database-ka (hal mar, ~10 daqiiqo, adiga kaliya)
------------------------------------------------------------------
-1. Fur  console.firebase.google.com  → ku gal Gmail-kaaga.
-2. "Create a project" → magac: albayrak → Google Analytics: OFF → Create.
-3. Bidix: Build → Authentication → Get started → "Email/Password" → Enable → Save.
-4. Bidix: Build → Firestore Database → Create database
-      → Location: europe-west1 (ama mid kuu dhow) → "Start in production mode" → Create.
-5. Firestore → tab-ka "Rules" → tirtir wixii ku jiray → ku dheji dhammaan
-   faylka  firestore.rules  → Publish.
-6. ⚙️ Project settings → hoos u dhaadhac "Your apps" → taabo </> (Web)
-      → magac: albayrak → Register app.
-   Waxaad arkaysaa  const firebaseConfig = { apiKey: "...", ... };
-   Koobi qaybtaas oo dhan.
+2) LABADA IIBIYE
+   • More → Settings → Kooxda → "Wadaag linkiga casuumaadda" → WhatsApp ugu dir.
+   • iPhone 16: Safari → samee akoon → "Codso oggolaansho" → Add to Home Screen.
+   • Samsung: Chrome → samee akoon → "Codso oggolaansho" → ⋮ → Install app.
 
-
-TALLAABADA 2 — Internet-ka saar app-ka (hal mar)
--------------------------------------------------
-1. Kombiyuutar: fur  app.netlify.com/drop
-2. Jiid (drag) galka "Albayrak-Team" oo dhan gudaha bogga.
-3. Netlify wuxuu ku siinayaa link sida  https://xxxx.netlify.app
-   (Site settings → Change site name → albayrak-insaat si uu u fududaado.)
-
-
-TALLAABADA 3 — Adiga (iPhone 18 Pro Max, Maamulaha)
----------------------------------------------------
-1. Safari → fur linkiga Netlify.
-2. Ku dheji firebaseConfig-ga → "Ku xir".
-3. "Cusub? Samee akoon" → magacaaga, email, password adag → Samee akoon.
-   ➜ Qofka ugu horreeya ee akoon sameeya = MAAMULAHA. Sidaas darteed adiga marka hore samee.
-4. Samee PIN 6 god ah.
-5. Safari → Share ⬆️ → "Add to Home Screen" → Add.
-   Logo-ga Albayrak ayaa ka muuqanaya shaashadda.
-
-
-TALLAABADA 4 — Casuun labada iibiye
------------------------------------
-1. App-ka: More → Settings → Kooxda → "Wadaag linkiga casuumaadda"
-   → WhatsApp ugu dir labada qof.
-2. Iyagu:
-   • iPhone 16 Pro Max: fur linkiga Safari → samee akoon → "Codso oggolaansho"
-     → Share → Add to Home Screen.
-   • Samsung Ultra: fur linkiga Chrome → samee akoon → "Codso oggolaansho"
-     → ⋮ → "Install app" / "Add to Home screen".
-3. Adiga: More waxaa ka muuqda calaamad cas → User Management
-   → dooro "Purchaser" → Approve.
-   App-kooda si toos ah ayuu u furmayaa; waxay sameeyaan PIN.
-
+3) OGGOLAANSHO
+   • More (calaamad cas) → User Management → dooro "Purchaser" → Approve.
 
 YAA MAXAA SAMEEYN KARA
-----------------------
-Maamulaha : wax walba — lacag bixin, oggolaansho, tirtir, warbixinno, isticmaalayaal, audit.
-Iibiye    : arag, ku dar biil, wax ka beddel biil, ku dar dukaan.
-            (Lacag ma diiwaan gelin karo, biil ma tirtiri karo.) Database-ka laftiisa ayaa diidaya.
+   Maamulaha : wax walba — lacag, oggolaansho, tirtir, warbixinno, isticmaalayaal, audit.
+   Iibiye    : arag, ku dar/wax ka beddel biil, ku dar dukaan. (Lacag iyo tirtir: maya.)
 
-
-AMNIGA
-------
-• Password + PIN taleefan kasta. Xiritaan toos ah 10 daqiiqo kadib.
-• Qof aan la oggolaan = waxba ma arko (Firebase rules).
-• Audit log: cidda samaysay wax walba, lama tirtiri karo.
-• firebaseConfig-gu sir maaha (waa cinwaanka database-ka); ilaalinta waa rules + password.
-• Password-ka cidna ha siin, chat-kana ha ku qorin.
-
-
-CLAUDE AI (ikhtiyaari)
-----------------------
-More → Settings → Claude AI → ku dheji furahaaga API (console.anthropic.com).
-Taleefan kasta wuxuu u baahan yahay fure gooni ah (ku kaydsan taleefankaas oo kaliya).
-
-
-BILAASH?
---------
-Firebase "Spark" waa bilaash: 1 GB xog, 50,000 akhris maalintii. 3 qof way ku filan tahay.
-Sawirrada biilasha si toos ah ayaa loo yareeyaa (ugu badnaan 650 KB fayl kasta).
-
-
-KAYD (Backup)
--------------
-More → Settings → Dag kayd — bishii hal mar samee, meel ammaan ah dhig.
+AMNIGA: password + PIN, xiritaan 10 daqiiqo, Firebase rules, audit log aan la tirtiri karin.
+KAYD: More → Settings → Dag kayd — bishii hal mar.
+CLAUDE AI (ikhtiyaari): More → Settings → Claude AI → furahaaga API (taleefan kasta gooni).
