@@ -879,6 +879,71 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
+/* ===== Claude AI for the standalone app (uses the owner's own Anthropic API key) ===== */
+(function () {
+  'use strict';
+  const MODEL = 'claude-sonnet-5-5';
+  const keyGet = () => { try { return localStorage.getItem('alb-aikey') || ''; } catch (e) { return ''; } };
+  window.LOCAL_AI = {
+    hasKey: () => !!keyGet(),
+    setKey: k => { try { k ? localStorage.setItem('alb-aikey', k) : localStorage.removeItem('alb-aikey'); } catch (e) {} },
+    masked: () => { const k = keyGet(); return k ? k.slice(0, 7) + '…' + k.slice(-4) : ''; }
+  };
+  async function shrink(blob) {
+    try {
+      const bmp = await createImageBitmap(blob);
+      const s = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/jpeg', 0.85);
+      return { media_type: 'image/jpeg', data: url.split(',')[1] };
+    } catch (e) {
+      const buf = new Uint8Array(await blob.arrayBuffer()); let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      return { media_type: blob.type || 'image/jpeg', data: btoa(bin) };
+    }
+  }
+  async function call(input, opts = {}) {
+    const key = keyGet();
+    if (!key) throw { code: 'no_key', message: 'No API key' };
+    const turns = typeof input === 'string' ? [{ role: 'user', content: input }] : input.map(t => ({ role: t.role, content: t.content }));
+    const merged = [];
+    for (const t of turns) { const last = merged[merged.length - 1]; if (last && last.role === t.role) last.content += '\n\n' + t.content; else merged.push({ ...t }); }
+    const msgs = merged.map(t => ({ role: t.role, content: [{ type: 'text', text: t.content }] }));
+    const imgs = opts.images ? [].concat(opts.images instanceof FileList ? [...opts.images] : opts.images) : [];
+    if (imgs.length) { const parts = []; for (const b of imgs.slice(0, 5)) { const im = await shrink(b); parts.push({ type: 'image', source: { type: 'base64', media_type: im.media_type, data: im.data } }); } msgs[msgs.length - 1].content = [...parts, ...msgs[msgs.length - 1].content]; }
+    let res;
+    try {
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: opts.signal,
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 4096, messages: msgs })
+      });
+    } catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled', message: 'cancelled' }; throw { code: 'offline', message: String(e) }; }
+    if (!res.ok) {
+      let m = ''; try { m = (await res.json()).error?.message || ''; } catch (e) {}
+      throw { code: res.status === 401 || res.status === 403 ? 'bad_key' : res.status === 429 ? 'rate_limited' : res.status === 400 && /credit|billing|balance/i.test(m) ? 'no_credit' : 'upstream_error', message: m || ('HTTP ' + res.status) };
+    }
+    const data = await res.json();
+    const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+    if (!text.trim()) throw { code: 'empty_completion', message: 'empty' };
+    if (opts.onText) try { opts.onText({ text, delta: text }); } catch (e) {}
+    return { text, truncated: data.stop_reason === 'max_tokens', modelTierApplied: 'default' };
+  }
+  const sample = (input, opts) => call(input, opts);
+  sample.json = async (input, opts) => {
+    const inp = typeof input === 'string' ? input + '\n\nReply with only the JSON value, no other text.' : input;
+    const { text } = await call(inp, opts);
+    const t = text.trim(); const tryP = s => { try { return JSON.parse(s); } catch (e) { return undefined; } };
+    let v = tryP(t); if (v === undefined) { const m = t.match(/```(?:json)?\s*([\s\S]*?)```/); if (m) v = tryP(m[1]); }
+    if (v === undefined) { const a = Math.min(...['{', '['].map(c => t.indexOf(c)).filter(i => i >= 0)), b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')); if (a >= 0 && b > a) v = tryP(t.slice(a, b + 1)); }
+    if (v === undefined) throw { code: 'invalid_json', message: 'no JSON', text };
+    return v;
+  };
+  sample.limits = async () => ({ maxPromptBytes: 262144, images: { maxCount: 5, maxInputBytes: 20000000, mediaTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] } });
+  const prev = window.claude.use;
+  window.claude = { use: async name => name === 'sample' ? sample : prev(name) };
+})();
+
 </script>
 <script>
 window.I18N = {
@@ -1051,7 +1116,19 @@ aiOff: 'Claude AI is not available for this account.',
 aiBusy: 'Too many requests. Try again in a moment.',
 aiBadImage: 'This photo could not be read. Try a clearer photo (JPG or PNG).',
 aiUnclear: 'Claude could not read this clearly. Try a clearer photo.',
-aiFailed: 'Claude could not answer right now. Try again.'
+aiFailed: 'Claude could not answer right now. Try again.',
+aiNoKey: 'Claude AI needs your API key. Add it in More → Settings & Backup → Claude AI.',
+aiBadKey: 'The API key was refused. Check it in Settings.',
+aiNoCredit: 'Your Anthropic account has no credit left. Add credit at console.anthropic.com.',
+aiOffline: 'No internet connection. AI needs internet; the rest of the app works offline.',
+aiKeyTitle: 'Claude AI',
+aiKeyNote: 'Paste your Anthropic API key (starts with sk-ant-). Get it at console.anthropic.com → API Keys; it is paid per use (a scanned invoice usually costs a few cents). The key is stored only on this device. When you use AI, that invoice photo or your question plus a summary of your records is sent to Anthropic.',
+aiKeySave: 'Save key',
+aiKeyRemove: 'Remove key',
+aiKeySaved: 'Key saved. AI is ready.',
+aiKeyRemoved: 'Key removed.',
+aiKeyNone: 'No key saved.',
+aiKeyHas: 'Saved key:'
 },
 tr: {
 appSub: 'Tedarikçi Fatura ve Borç Yönetim Sistemi',
@@ -1222,7 +1299,19 @@ aiOff: 'Claude yapay zekâ bu hesapta kullanılamıyor.',
 aiBusy: 'Çok fazla istek. Biraz sonra tekrar deneyin.',
 aiBadImage: 'Bu fotoğraf okunamadı. Daha net bir fotoğraf deneyin (JPG veya PNG).',
 aiUnclear: 'Claude bunu net okuyamadı. Daha net bir fotoğraf deneyin.',
-aiFailed: 'Claude şu anda cevap veremedi. Tekrar deneyin.'
+aiFailed: 'Claude şu anda cevap veremedi. Tekrar deneyin.',
+aiNoKey: 'Claude yapay zekâ için API anahtarınız gerekli. Diğer → Ayarlar ve Yedekleme → Claude AI bölümünden ekleyin.',
+aiBadKey: 'API anahtarı reddedildi. Ayarlardan kontrol edin.',
+aiNoCredit: 'Anthropic hesabınızda kredi kalmadı. console.anthropic.com adresinden kredi ekleyin.',
+aiOffline: 'İnternet bağlantısı yok. Yapay zekâ internet ister; uygulamanın geri kalanı çevrimdışı çalışır.',
+aiKeyTitle: 'Claude AI',
+aiKeyNote: 'Anthropic API anahtarınızı yapıştırın (sk-ant- ile başlar). console.anthropic.com → API Keys bölümünden alın; kullanım başına ücretlidir (taranan bir fatura genelde birkaç sent). Anahtar yalnızca bu cihazda saklanır. Yapay zekâyı kullandığınızda fatura fotoğrafı veya sorunuz ve kayıtlarınızın özeti Anthropic\'e gönderilir.',
+aiKeySave: 'Anahtarı kaydet',
+aiKeyRemove: 'Anahtarı sil',
+aiKeySaved: 'Anahtar kaydedildi. Yapay zekâ hazır.',
+aiKeyRemoved: 'Anahtar silindi.',
+aiKeyNone: 'Kayıtlı anahtar yok.',
+aiKeyHas: 'Kayıtlı anahtar:'
 },
 so: {
 appSub: 'Nidaamka Maaraynta Qaansheegadka iyo Deynta Dukaamada',
@@ -1393,7 +1482,19 @@ aiOff: 'Claude AI laguma heli karo akoonkan.',
 aiBusy: 'Codsiyo badan. Isku day mar kale daqiiqad kadib.',
 aiBadImage: 'Sawirkan lama akhrin karo. Isku day sawir ka cad (JPG ama PNG).',
 aiUnclear: 'Claude si cad uma akhrin karin. Isku day sawir ka cad.',
-aiFailed: 'Claude hadda ma jawaabi karo. Isku day mar kale.'
+aiFailed: 'Claude hadda ma jawaabi karo. Isku day mar kale.',
+aiNoKey: 'Claude AI wuxuu u baahan yahay furahaaga API. Ku dar: Kale → Dejinta & Kaydka → Claude AI.',
+aiBadKey: 'Furaha API waa la diiday. Ka hubi Dejinta.',
+aiNoCredit: 'Akoonkaaga Anthropic lacag kuma hadhin. Ku dar lacag console.anthropic.com.',
+aiOffline: 'Internet ma jiro. AI-gu wuxuu u baahan yahay internet; inta kale ee app-ka internet la\'aan ayay shaqeysaa.',
+aiKeyTitle: 'Claude AI',
+aiKeyNote: 'Halkan dhig furahaaga Anthropic API (wuxuu ku bilaabmaa sk-ant-). Ka hel console.anthropic.com → API Keys; lacag ayaa laga bixiyaa isticmaal kasta (qaansheegad la sawiray badanaa dhowr senti). Furaha wuxuu ku kaydsan yahay qalabkan oo kaliya. Marka aad AI isticmaasho, sawirka qaansheegadka ama su\'aashaada iyo soo koobid diiwaanadaada ayaa loo dirayaa Anthropic.',
+aiKeySave: 'Kaydi furaha',
+aiKeyRemove: 'Tirtir furaha',
+aiKeySaved: 'Furaha waa la kaydiyay. AI-gu waa diyaar.',
+aiKeyRemoved: 'Furaha waa la tirtiray.',
+aiKeyNone: 'Fure lama kaydin.',
+aiKeyHas: 'Furaha la kaydiyay:'
 }
 };
 
@@ -2366,7 +2467,7 @@ V.settings = {
   title: 'nav_settings', perm: 'settings',
   render() {
     const s = S.settings || {};
-    return (window.LOCAL_MODE ? '<div class="panel"><h2>' + t('yourName') + '</h2><div class="tools"><div><input id="stName" value="' + esc(ME.name) + '" maxlength="40" aria-label="' + t('yourName') + '"></div><button class="btn pri" id="stNameSave">' + t('save') + '</button></div></div>' : '') + '<div class="panel"><h2>' + t('currencySettings') + '</h2><div class="form">' +
+    return (window.LOCAL_AI ? '<div class="panel"><h2>✨ ' + t('aiKeyTitle') + '</h2><p class="note">' + t('aiKeyNote') + '</p><p class="note" id="aiKeyState">' + (window.LOCAL_AI.hasKey() ? t('aiKeyHas') + ' ' + esc(window.LOCAL_AI.masked()) : t('aiKeyNone')) + '</p><div class="tools"><div><input id="aiKeyIn" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="API key"></div><button class="btn pri" id="aiKeySave">' + t('aiKeySave') + '</button><button class="btn" id="aiKeyDel">' + t('aiKeyRemove') + '</button></div></div>' : '') + (window.LOCAL_MODE ? '<div class="panel"><h2>' + t('yourName') + '</h2><div class="tools"><div><input id="stName" value="' + esc(ME.name) + '" maxlength="40" aria-label="' + t('yourName') + '"></div><button class="btn pri" id="stNameSave">' + t('save') + '</button></div></div>' : '') + '<div class="panel"><h2>' + t('currencySettings') + '</h2><div class="form">' +
       field('stB', t('baseCurrency'), '<input id="stB" value="' + esc(s.baseCurrency || 'USD') + '" maxlength="5" style="text-transform:uppercase">') +
       field('stL', t('currencies'), '<input id="stL" value="' + esc((s.currencies || [s.baseCurrency || 'USD']).join(', ')) + '" placeholder="USD, SOS, TRY">') +
       '<div class="wide"><label><input type="checkbox" id="stP" style="width:auto;min-height:0"' + (s.requirePin !== false ? ' checked' : '') + '> ' + t('requirePin') + '</label><p class="note">' + t('requirePinNote') + '</p></div>' +
@@ -2376,6 +2477,7 @@ V.settings = {
       '<div class="panel"><h2>' + t('aboutData') + '</h2><p class="note">' + t('aboutDataNote') + '</p></div>';
   },
   bind() {
+    if ($('#aiKeySave')) { $('#aiKeySave').onclick = () => { const k = $('#aiKeyIn').value.trim(); if (!k) return; window.LOCAL_AI.setKey(k); $('#aiKeyIn').value = ''; $('#aiKeyState').textContent = t('aiKeyHas') + ' ' + window.LOCAL_AI.masked(); toast(t('aiKeySaved')); }; $('#aiKeyDel').onclick = () => { window.LOCAL_AI.setKey(''); $('#aiKeyState').textContent = t('aiKeyNone'); toast(t('aiKeyRemoved')); }; }
     if ($('#stNameSave')) $('#stNameSave').onclick = () => { const n = $('#stName').value.trim() || 'Admin'; try { localStorage.setItem('alb-name', n); } catch (e) {} ME.name = n; renderNav(); toast(t('saved')); };
     $('#stSave').onclick = async () => {
       const b = norm($('#stB').value).replace(/[^A-Z]/g, '') || 'USD';
@@ -2910,7 +3012,7 @@ async function setupAI() {
   if (AI) { try { aiImg = !!(await AI.limits()).images; } catch (e) { aiImg = false; } }
   if (painted) { painted = false; paint(); }
 }
-const aiErr = e => ({ not_granted: t('aiNotGranted'), sampling_disabled: t('aiOff'), rate_limited: t('aiBusy'), image_rejected: t('aiBadImage'), invalid_json: t('aiUnclear'), refused: t('aiUnclear') }[e?.code] || t('aiFailed'));
+const aiErr = e => ({ no_key: t('aiNoKey'), bad_key: t('aiBadKey'), no_credit: t('aiNoCredit'), offline: t('aiOffline'), not_granted: t('aiNotGranted'), sampling_disabled: t('aiOff'), rate_limited: t('aiBusy'), image_rejected: t('aiBadImage'), invalid_json: t('aiUnclear'), refused: t('aiUnclear') }[e?.code] || t('aiFailed'));
 async function aiScanInvoice(file) {
   const msg = $('#aiMsg'), btn = $('#aiScanBtn');
   const shops = [...S.sup.values()].filter(s => !s.inactive).map(s => s.name);
