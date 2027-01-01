@@ -12,6 +12,7 @@ service cloud.firestore {
     function isMember() { return isOwner() || approved(); }
     function isAdmin() { return isOwner() || (approved() && userDoc().data.role == 'admin'); }
     function pp(p) { return isMember() && settingsDoc().data.get('purchaserPerms', ['suppliers', 'export']).hasAny([p]); }
+    function canView() { return isAdmin() || (isMember() && settingsDoc().data.get('purchaserView', true) == true); }
     function adminFields() { return ['approved', 'approvedBy', 'approvedAt', 'voided', 'voidedAt', 'voidedBy', 'voidReason']; }
 
     // company settings: the first person to sign in becomes the owner
@@ -48,33 +49,33 @@ service cloud.firestore {
     }
 
     match /suppliers/{id} {
-      allow read: if isMember();
+      allow read: if canView();
       allow create, update: if isAdmin() || pp('suppliers');
       allow delete: if isAdmin();
     }
 
     match /invoices/{id} {
-      allow read: if isMember();
+      allow read: if canView();
       allow create: if isAdmin() || (pp('addInvoice') && request.resource.data.get('approved', false) == false && request.resource.data.get('voided', false) == false);
       allow update: if isAdmin() || (pp('editInvoice') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminFields())) || (pp('approve') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'approvedBy', 'approvedAt'])) || (pp('void') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided', 'voidedAt', 'voidedBy', 'voidReason']));
       allow delete: if isAdmin() || pp('void');
     }
 
     match /payments/{id} {
-      allow read: if isMember();
+      allow read: if canView();
       allow create: if isAdmin() || (pp('addPayment') && request.resource.data.get('voided', false) == false);
       allow update: if isAdmin() || (pp('void') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided', 'voidedAt', 'voidedBy', 'voidReason']));
       allow delete: if isAdmin();
     }
 
     match /projects/{id} {
-      allow read: if isMember();
+      allow read: if canView();
       allow write: if isAdmin();
     }
 
     // invoice photos and receipts
     match /files/{id} {
-      allow read: if isMember();
+      allow read: if canView();
       allow create: if isMember() && request.resource.data.by == me();
       allow delete: if isAdmin();
     }
