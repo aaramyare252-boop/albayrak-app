@@ -1930,7 +1930,8 @@ function sumCols(rows, cols, curIdx, labelIdx = 0) {
 /* ================= UI helpers ================= */
 function toast(msg, isErr) {
   const d = document.createElement('div'); d.textContent = msg; if (isErr) d.className = 'e';
-  $('#toast').appendChild(d); setTimeout(() => d.remove(), isErr ? 6000 : 3000);
+  d.insertAdjacentHTML('afterbegin', isErr ? '<i class="ti">!</i>' : '<i class="ti"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>');
+  $('#toast').appendChild(d); const ms = isErr ? 6000 : 2600; setTimeout(() => d.classList.add('out'), ms - 320); setTimeout(() => d.remove(), ms);
 }
 function modal(html, mount) {
   const m = $('#modal'); m.innerHTML = '<div class="mbox" role="dialog" aria-modal="true">' + html + '</div>'; m.hidden = false;
@@ -1990,7 +1991,7 @@ V.dashboard = {
     const cnt = { unpaid: 0, partial: 0, paid: 0 }; for (const i of invs) cnt[D.inv.get(i.id).st]++;
     const h = $('#heroBox');
     if (h) h.innerHTML = (AI ? '<button class="aibtn" data-act="aiChat">✨ ' + t('aiAskShort') + '</button>' : '') + '<div><div class="hl">' + t('totalDebt') + '</div><div class="big">' + mc(debt, 1) + '</div><div class="hk2">' + t('debtNote') + '</div></div>' +
-      '<div class="mini"><div><span>' + t('totalPayments') + '</span><b>' + mc(byCur(pays, p => p.amount, p => p.currency)) + '</b></div><div><span>' + t('invoices') + '</span><b>' + invs.length + '</b><small><i class="dot r"></i>' + cnt.unpaid + ' <i class="dot a"></i>' + cnt.partial + ' <i class="dot g"></i>' + cnt.paid + '</small></div><div><span>' + t('shopsTitle') + '</span><b>' + [...S.sup.values()].filter(s => !s.inactive).length + '</b></div></div>';
+      '<div class="mini"><div class="mring"><span>' + t('totalPayments') + '</span><b>' + mc(byCur(pays, p => p.amount, p => p.currency)) + '</b>' + (() => { const pd = pays.reduce((a, p) => a + (+p.amount || 0), 0), db2 = Object.values(debt).reduce((a, v) => a + Math.max(0, v), 0), pc = pd + db2 > 0 ? Math.round(pd / (pd + db2) * 100) : 0; return '<i class="ring" title="' + pc + '%"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" class="rt"/><circle cx="20" cy="20" r="16" class="rv" pathLength="100" style="stroke-dashoffset:' + (100 - pc) + '"/></svg><em>' + pc + '%</em></i>'; })() + '</div><div><span>' + t('invoices') + '</span><b>' + invs.length + '</b><small><i class="dot r"></i>' + cnt.unpaid + ' <i class="dot a"></i>' + cnt.partial + ' <i class="dot g"></i>' + cnt.paid + '</small></div><div><span>' + t('shopsTitle') + '</span><b>' + [...S.sup.values()].filter(s => !s.inactive).length + '</b></div></div>';
     const last = {}; for (const o of [...invs, ...pays]) if (!last[o.supplierId] || o.date > last[o.supplierId]) last[o.supplierId] = o.date;
     const q = F.sup.q;
     const shops = [...S.sup.values()].filter(s => !s.inactive && (!q || has(s.name, q) || has(s.phone, q))).map(s => ({ s, x: D.sup.get(s.id) }))
@@ -3044,8 +3045,11 @@ function parseHash() {
 }
 const ready = () => NEED.every(n => S.loaded.has(n)) && S.loaded.has('pin');
 function title() { const v = V[cur.name]; return cur.name === 'supplier' ? (S.sup.get(cur.arg)?.name || t('supplierAccount')) : t(v.title); }
+let ENTER = true, PREV = '';
 function route() {
-  cur = parseHash(); painted = false;
+  const was = PREV; cur = parseHash(); painted = false; ENTER = true;
+  PUSH = ['supplier', 'invoice', 'payment'].includes(cur.name) && !['supplier', 'invoice', 'payment'].includes(was) ? 1 : (['supplier', 'invoice', 'payment'].includes(was) && !['supplier', 'invoice', 'payment'].includes(cur.name) ? -1 : 0);
+  document.body.classList.add('navpop'); clearTimeout(route._t); route._t = setTimeout(() => document.body.classList.remove('navpop'), 450);
   $('#side').classList.remove('open');
   closeModal();
   paint();
@@ -3070,6 +3074,31 @@ function paint() {
   v.bind && v.bind(cur.arg);
   painted = true;
   fillNames();
+  PREV = cur.name;
+  if (ENTER) { ENTER = false; animateIn(view); }
+}
+let PUSH = 0;
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animateIn(view) {
+  view.classList.remove('enter', 'push', 'pop'); void view.offsetWidth;
+  view.classList.add('enter'); if (PUSH > 0) view.classList.add('push'); if (PUSH < 0) view.classList.add('pop');
+  clearTimeout(animateIn._t); animateIn._t = setTimeout(() => view.classList.remove('enter', 'push', 'pop'), 900);
+  const tt = $('#ttl'); if (tt) { tt.style.animation = 'none'; void tt.offsetWidth; tt.style.animation = ''; }
+  if (!RM()) countUp(view);
+}
+function countUp(root) {
+  root.querySelectorAll('.hero .big, .hero .mini b').forEach(el => {
+    if (el.children.length > 1) return;
+    const txt = el.textContent, m = txt.match(/\d[\d,]*(\.\d+)?/g);
+    if (!m || m.length !== 1) return;
+    const raw = m[0], val = parseFloat(raw.replace(/,/g, '')), dec = (raw.split('.')[1] || '').length;
+    if (!(val > 0)) return;
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && n.textContent.includes(raw)); if (!node) return;
+    const full = node.textContent, t0 = performance.now(), D2 = 900;
+    const fmt = x => x.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    const step = now => { const k = Math.min(1, (now - t0) / D2), e = 1 - Math.pow(1 - k, 4); node.textContent = full.replace(raw, fmt(val * e)); if (k < 1 && node.isConnected) requestAnimationFrame(step); else node.textContent = full; };
+    requestAnimationFrame(step);
+  });
 }
 function refresh() {
   if (pinRequired() && !unlocked) { if (!$('.lock')) { painted = false; paint(); } return; }
@@ -3363,7 +3392,9 @@ h1,h2,h3{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui
 a{color:var(--tint)}
 /* navigation bar with large title */
 #top{background:color-mix(in srgb,var(--bg) 75%,transparent);-webkit-backdrop-filter:saturate(1.8) blur(20px);backdrop-filter:saturate(1.8) blur(20px);border-bottom:.5px solid var(--sep)}
-#top h1{font-size:34px;font-weight:700;letter-spacing:.01em;line-height:1.2}
+#top h1{font-size:34px;font-weight:700;letter-spacing:.01em;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#top h1{animation:ttlIn .45s var(--ease-out,ease) both}
+@keyframes ttlIn{from{opacity:0;transform:translateY(6px)}}
 .back,.crumb{color:var(--tint);font-size:17px}
 /* surfaces */
 .panel,.card,.lockcard{border:0;box-shadow:none;border-radius:var(--r)}
@@ -3480,6 +3511,88 @@ html #gate .btn.pri{width:100%;min-height:50px;font-size:17px;border-radius:12px
 .mtog .tog span::after{width:27px;height:27px;top:2px;left:2px}
 .mtog .tog input:checked+span::after{transform:translateX(20px)}
 .tog input:checked+span{background:var(--green)}
+
+/* ============ MOTION (v7) — springs that answer the user ============ */
+:root{--spring:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1);--ios:cubic-bezier(.32,.72,0,1)}
+/* screen entrance: content rises into place, detail screens push in from the side */
+@keyframes vIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes vPush{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:none}}
+@keyframes vPop{from{opacity:0;transform:translateX(-42px)}to{opacity:1;transform:none}}
+#view.enter>*{animation:vIn .55s var(--ease-out) both}
+#view.enter>*:nth-child(2){animation-delay:.05s}#view.enter>*:nth-child(3){animation-delay:.1s}#view.enter>*:nth-child(4){animation-delay:.15s}#view.enter>*:nth-child(n+5){animation-delay:.2s}
+#view.enter.push>*{animation:vPush .5s var(--ios) both}
+#view.enter.pop>*{animation:vPop .5s var(--ios) both}
+/* list rows cascade in */
+@keyframes rowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#view.enter .shop,#view.enter .mt,#view.enter tbody tr{animation:rowIn .5s var(--ease-out) both}
+#view.enter .shop:nth-child(1),#view.enter .mt:nth-child(1){animation-delay:.12s}
+#view.enter .shop:nth-child(2),#view.enter .mt:nth-child(2){animation-delay:.16s}
+#view.enter .shop:nth-child(3),#view.enter .mt:nth-child(3){animation-delay:.2s}
+#view.enter .shop:nth-child(4),#view.enter .mt:nth-child(4){animation-delay:.24s}
+#view.enter .shop:nth-child(5),#view.enter .mt:nth-child(5){animation-delay:.28s}
+#view.enter .shop:nth-child(6),#view.enter .mt:nth-child(6){animation-delay:.32s}
+#view.enter .shop:nth-child(7),#view.enter .mt:nth-child(7){animation-delay:.36s}
+#view.enter .shop:nth-child(8),#view.enter .mt:nth-child(8){animation-delay:.4s}
+#view.enter .shop:nth-child(n+9),#view.enter .mt:nth-child(n+9){animation-delay:.44s}
+/* summary card: big figure settles, ring draws itself */
+@keyframes bigIn{from{opacity:0;transform:translateY(8px) scale(.96);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+#view.enter .hero .big{animation:bigIn .7s var(--ease-out) .08s both}
+.mring{position:relative;padding-inline-end:54px!important}
+.ring{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:46px;height:46px;display:grid;place-items:center;font-style:normal}
+.ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:5;stroke-linecap:round}
+.ring .rt{stroke:var(--fill)}
+.ring .rv{stroke:var(--green);stroke-dasharray:100;transition:stroke-dashoffset 1s var(--ease-out)}
+.ring em{font-style:normal;font-size:11px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+@keyframes ringDraw{from{stroke-dashoffset:100}}
+#view.enter .ring .rv{animation:ringDraw 1.3s var(--ease-out) .25s both}
+/* tap feedback: spring back */
+.btn,.shop,.mt,.choose button,#bnav a,#bnav button,.pk,.aibtn{transition:transform .35s var(--spring),background-color .2s,opacity .2s}
+.btn:active,.choose button:active,.aibtn:active{transform:scale(.95);transition-duration:.08s}
+.shop:active,.mt:active{transform:scale(.985)!important;transition-duration:.08s}
+.pk:active{transform:scale(.9);transition-duration:.06s}
+/* tab bar: the chosen icon bounces */
+@keyframes tabPop{0%{transform:scale(1)}35%{transform:scale(.82)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+body.navpop #bnav a.on svg{animation:tabPop .45s var(--spring)}
+#bnav .plus:active span{transform:scale(.88) rotate(90deg);transition:transform .2s}
+#bnav .plus span{transition:transform .45s var(--spring)}
+/* switches: springy knob */
+.tog span,.tog span::after{transition:transform .4s var(--spring),background-color .25s,width .25s}
+.tog input:active+span::after{width:32px}
+.mtog .tog input:checked:active+span::after{transform:translateX(15px)}
+/* sheets: backdrop fades, panel springs up */
+@keyframes bdIn{from{background:#0000}}
+#modal:not([hidden]){animation:bdIn .3s ease both}
+@keyframes sheetUp{0%{opacity:0;transform:translateY(60px) scale(.98)}60%{opacity:1}100%{opacity:1;transform:none}}
+.mbox{animation:sheetUp .5s var(--ios) both}
+.mbox.sm{animation:alertIn .32s var(--spring) both}
+@keyframes alertIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+/* toast: capsule that drops in and fades away */
+#toast{left:50%;transform:translateX(-50%)}
+#toast div{display:flex;align-items:center;gap:9px;padding:11px 18px 11px 12px;border-radius:999px;background:light-dark(#1c1c1eeb,#f2f2f7eb);color:light-dark(#fff,#000);font-weight:600;font-size:15px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 30px -8px #0006;animation:toastIn .5s var(--spring) both}
+#toast div.e{background:var(--red);color:#fff}
+#toast div.out{animation:toastOut .32s ease-in both}
+#toast .ti{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-style:normal;font-weight:800;font-size:13px}
+#toast div.e .ti{background:#fff;color:var(--red)}
+@keyframes toastIn{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(12px) scale(.95)}}
+/* passcode: dots pop as you type, shake on a wrong PIN */
+.pdots i{transition:background-color .15s,border-color .15s,transform .3s var(--spring)}
+.pdots i.on{transform:scale(1.18)}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(5px)}30%,50%,70%{transform:translateX(-9px)}40%,60%{transform:translateX(9px)}}
+.pdots.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes lockIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+.lockcard{animation:lockIn .6s var(--ease-out) both}
+html #gate .g{animation:lockIn .7s var(--ease-out) both}
+/* loading: soft shimmer */
+@keyframes shim{from{background-position:-200% 0}to{background-position:200% 0}}
+.panel.empty{background:linear-gradient(100deg,var(--panel) 30%,var(--soft) 50%,var(--panel) 70%) 0 0/200% 100%;animation:shim 1.6s linear infinite}
+.panel.empty:has(button),.panel.empty:has(a){animation:none;background:var(--panel)}
+/* status dots breathe gently */
+@keyframes breathe{50%{opacity:.45}}
+.shop.owe .amt::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-inline-end:6px;vertical-align:middle;animation:breathe 2.4s ease-in-out infinite}
+/* respect Reduce Motion */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 @media(max-width:380px){.hero .big{font-size:34px}}
 </style>
 </body>
