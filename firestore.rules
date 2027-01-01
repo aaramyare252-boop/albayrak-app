@@ -18,20 +18,20 @@ service cloud.firestore {
     match /settings/{doc} {
       allow read: if signedIn();
       allow create: if signedIn() && doc == 'app' && request.resource.data.ownerId == me();
-      allow update: if isAdmin() && request.resource.data.ownerId == resource.data.ownerId;
+      allow update: if (isAdmin() && request.resource.data.ownerId == resource.data.ownerId) || (pp('settings') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'purchaserPerms']));
       allow delete: if false;
     }
 
     // who is allowed in, and with which role
     match /appusers/{uid} {
       allow read: if signedIn();
-      allow write: if isAdmin() && request.resource.data.role in ['admin', 'purchaser'];
+      allow write: if (isAdmin() && request.resource.data.role in ['admin', 'purchaser']) || (pp('users') && uid != me() && request.resource.data.role == 'purchaser' && (!exists(/databases/$(database)/documents/appusers/$(uid)) || resource.data.role == 'purchaser'));
       allow delete: if isAdmin();
     }
 
     // access requests from new people
     match /requests/{uid} {
-      allow read, delete: if signedIn() && (uid == me() || isAdmin());
+      allow read, delete: if signedIn() && (uid == me() || isAdmin() || pp('users'));
       allow create, update: if signedIn() && uid == me();
     }
 
@@ -44,7 +44,7 @@ service cloud.firestore {
     // each person's own PIN (stored only as a salted hash)
     match /pins/{uid} {
       allow read, write: if signedIn() && uid == me();
-      allow read, delete: if isAdmin();
+      allow read, delete: if isAdmin() || pp('users');
     }
 
     match /suppliers/{id} {
@@ -56,14 +56,15 @@ service cloud.firestore {
     match /invoices/{id} {
       allow read: if isMember();
       allow create: if isAdmin() || (pp('addInvoice') && request.resource.data.get('approved', false) == false && request.resource.data.get('voided', false) == false);
-      allow update: if isAdmin() || (pp('editInvoice') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminFields()));
-      allow delete: if isAdmin();
+      allow update: if isAdmin() || (pp('editInvoice') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminFields())) || (pp('approve') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'approvedBy', 'approvedAt'])) || (pp('void') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided', 'voidedAt', 'voidedBy', 'voidReason']));
+      allow delete: if isAdmin() || pp('void');
     }
 
     match /payments/{id} {
       allow read: if isMember();
       allow create: if isAdmin() || (pp('addPayment') && request.resource.data.get('voided', false) == false);
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin() || (pp('void') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voided', 'voidedAt', 'voidedBy', 'voidReason']));
+      allow delete: if isAdmin();
     }
 
     match /projects/{id} {
@@ -80,11 +81,11 @@ service cloud.firestore {
 
     // audit log: everyone appends to their own log, nobody can edit or delete entries
     match /audit/{id} {
-      allow read: if isAdmin();
+      allow read: if isAdmin() || pp('audit');
       allow write: if false;
     }
     match /audit/{uid}/e/{id} {
-      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow read: if signedIn() && (uid == me() || isAdmin() || pp('audit'));
       allow create: if signedIn() && uid == me() && request.resource.data.by == me();
       allow update: if signedIn() && uid == me() && id.matches('access-.*') && request.resource.data.by == me();
       allow delete: if false;

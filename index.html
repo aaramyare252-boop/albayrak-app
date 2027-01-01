@@ -1689,7 +1689,7 @@ let db = null, user = null, assets = null, downloads = null;
 const NEED = ['suppliers', 'invoices', 'payments', 'projects', 'appusers', 'settings'];
 
 const ALLP = ['view','addInvoice','editInvoice','addPayment','approve','export','void','suppliers','users','settings','audit'];
-const PURCH_OPT = ['addInvoice','editInvoice','addPayment','suppliers','export'];
+const PURCH_OPT = ALLP.filter(p => p !== 'view');
 const PURCH_DEF = ['suppliers','export'];
 const purchPerms = () => ['view', ...((S.settings && Array.isArray(S.settings.purchaserPerms)) ? S.settings.purchaserPerms : PURCH_DEF).filter(p => PURCH_OPT.includes(p))];
 const PERMS = {
@@ -2569,7 +2569,7 @@ V.users = {
   live: true, title: 'nav_users', perm: 'users',
   render() {
     return '<div class="panel"><h2>' + t('addUser') + '</h2><p class="note">' + t('addUserNote') + '</p><div class="tools"><div style="flex:2 1 240px"><label for="uq">' + t('findPerson') + '</label><input id="uq" type="search" autocomplete="off" placeholder="' + t('typeName') + '"></div><div><label for="ur">' + t('role') + '</label><select id="ur">' + ROLES.map(r => opt(r, t('role_' + r), 'purchaser')).join('') + '</select></div></div><div id="uhits"></div></div><div id="res"></div>' +
-      '<div class="panel"><h2>' + t('permMatrix') + '</h2><div class="scroll"><table class="perm"><thead><tr><th>' + t('permission') + '</th>' + ROLES.map(r => '<th>' + t('role_' + r) + '</th>').join('') + '</tr></thead><tbody>' + ALLP.map(p => '<tr><td>' + t('perm_' + p) + '</td>' + ROLES.map(r => '<td>' + (r === 'purchaser' && PURCH_OPT.includes(p) ? '<label class="tog"><input type="checkbox" data-act="togPerm" data-id="' + p + '"' + (PERMS[r].includes(p) ? ' checked' : '') + ' aria-label="' + esc(t('perm_' + p)) + '"><span></span></label>' : (PERMS[r].includes(p) ? '<span class="green">✓</span>' : '<span class="mute">—</span>')) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div><p class="note">' + t('permToggleNote') + '</p><p class="note">' + t('accessNote') + '</p></div>';
+      '<div class="panel"><h2>' + t('permMatrix') + '</h2><div class="scroll"><table class="perm"><thead><tr><th>' + t('permission') + '</th>' + ROLES.map(r => '<th>' + t('role_' + r) + '</th>').join('') + '</tr></thead><tbody>' + ALLP.map(p => '<tr><td>' + t('perm_' + p) + '</td>' + ROLES.map(r => '<td>' + (r === 'purchaser' && PURCH_OPT.includes(p) ? '<label class="tog"><input type="checkbox" data-act="togPerm" data-id="' + p + '"' + (PERMS[r].includes(p) ? ' checked' : '') + (role() !== 'admin' ? ' disabled' : '') + ' aria-label="' + esc(t('perm_' + p)) + '"><span></span></label>' : (PERMS[r].includes(p) ? '<span class="green">✓</span>' : '<span class="mute">—</span>')) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div><p class="note">' + t('permToggleNote') + '</p><p class="note">' + t('accessNote') + '</p></div>';
   },
   bind() {
     const q = $('#uq'); if (!q) return;
@@ -2872,7 +2872,7 @@ const cariName = id => (S.sup.get(id)?.name || 'CARI').normalize('NFD').replace(
 const ACT = {
   fbOut: async () => { if (await ask(t('fbSignOut'), t('fbSignOutQ'), t('fbSignOut'))) window.FB_SIGNOUT(); },
   togPerm: async (id, el) => {
-    if (!can('users')) return;
+    if (role() !== 'admin') return;
     const cur = purchPerms().filter(x => x !== 'view');
     const next = el.checked ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
     el.disabled = true;
