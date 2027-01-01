@@ -19,7 +19,7 @@ service cloud.firestore {
     match /settings/{doc} {
       allow read: if signedIn();
       allow create: if signedIn() && doc == 'app' && request.resource.data.ownerId == me();
-      allow update: if (isAdmin() && request.resource.data.ownerId == resource.data.ownerId) || (pp('settings') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'purchaserPerms']));
+      allow update: if (isAdmin() && request.resource.data.ownerId == resource.data.ownerId) || (pp('settings') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'purchaserPerms', 'purchaserView']));
       allow delete: if false;
     }
 
