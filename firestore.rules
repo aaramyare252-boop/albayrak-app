@@ -11,6 +11,7 @@ service cloud.firestore {
     function approved() { return signedIn() && exists(/databases/$(database)/documents/appusers/$(me())) && userDoc().data.get('disabled', false) != true; }
     function isMember() { return isOwner() || approved(); }
     function isAdmin() { return isOwner() || (approved() && userDoc().data.role == 'admin'); }
+    function pp(p) { return isMember() && settingsDoc().data.get('purchaserPerms', ['suppliers', 'export']).hasAny([p]); }
     function adminFields() { return ['approved', 'approvedBy', 'approvedAt', 'voided', 'voidedAt', 'voidedBy', 'voidReason']; }
 
     // company settings: the first person to sign in becomes the owner
@@ -48,19 +49,21 @@ service cloud.firestore {
 
     match /suppliers/{id} {
       allow read: if isMember();
-      allow create, update: if isMember();
+      allow create, update: if isAdmin() || pp('suppliers');
       allow delete: if isAdmin();
     }
 
     match /invoices/{id} {
       allow read: if isMember();
-      allow create, update: if isAdmin();
+      allow create: if isAdmin() || (pp('addInvoice') && request.resource.data.get('approved', false) == false && request.resource.data.get('voided', false) == false);
+      allow update: if isAdmin() || (pp('editInvoice') && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminFields()));
       allow delete: if isAdmin();
     }
 
     match /payments/{id} {
       allow read: if isMember();
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (pp('addPayment') && request.resource.data.get('voided', false) == false);
+      allow update, delete: if isAdmin();
     }
 
     match /projects/{id} {
