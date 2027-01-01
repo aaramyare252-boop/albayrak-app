@@ -1128,7 +1128,18 @@ aiKeyRemove: 'Remove key',
 aiKeySaved: 'Key saved. AI is ready.',
 aiKeyRemoved: 'Key removed.',
 aiKeyNone: 'No key saved.',
-aiKeyHas: 'Saved key:'
+aiKeyHas: 'Saved key:',
+aiKeyStep1: 'Open console.anthropic.com and sign up.',
+aiKeyStep2: 'Billing → add credit (for example $5).',
+aiKeyStep3: 'API Keys → Create Key → Copy, then paste it here.',
+aiKeyFormat: 'The key should start with sk-ant-',
+delete: 'Delete',
+deleteInvoice: 'Delete invoice',
+deleteConfirm: 'Invoice {n} from {s} ({a}) will be removed from the shop\'s account and balance. A full copy stays in the audit log. This cannot be undone.',
+errDelPaid: 'Payments are applied to this invoice. Void those payments first, then delete the invoice.',
+a_invDel: 'Invoice deleted',
+act_delete: 'Deleted',
+deleted: 'Deleted.'
 },
 tr: {
 appSub: 'Tedarikçi Fatura ve Borç Yönetim Sistemi',
@@ -1311,7 +1322,18 @@ aiKeyRemove: 'Anahtarı sil',
 aiKeySaved: 'Anahtar kaydedildi. Yapay zekâ hazır.',
 aiKeyRemoved: 'Anahtar silindi.',
 aiKeyNone: 'Kayıtlı anahtar yok.',
-aiKeyHas: 'Kayıtlı anahtar:'
+aiKeyHas: 'Kayıtlı anahtar:',
+aiKeyStep1: 'console.anthropic.com adresini açın ve kaydolun.',
+aiKeyStep2: 'Billing → kredi ekleyin (örneğin 5 $).',
+aiKeyStep3: 'API Keys → Create Key → Copy, sonra buraya yapıştırın.',
+aiKeyFormat: 'Anahtar sk-ant- ile başlamalı',
+delete: 'Sil',
+deleteInvoice: 'Faturayı sil',
+deleteConfirm: '{s} mağazasının {n} numaralı faturası ({a}) hesaptan ve bakiyeden silinecek. Tam bir kopyası denetim kaydında kalır. Bu işlem geri alınamaz.',
+errDelPaid: 'Bu faturaya ödeme uygulanmış. Önce o ödemeleri iptal edin, sonra faturayı silin.',
+a_invDel: 'Fatura silindi',
+act_delete: 'Silindi',
+deleted: 'Silindi.'
 },
 so: {
 appSub: 'Nidaamka Maaraynta Qaansheegadka iyo Deynta Dukaamada',
@@ -1494,11 +1516,22 @@ aiKeyRemove: 'Tirtir furaha',
 aiKeySaved: 'Furaha waa la kaydiyay. AI-gu waa diyaar.',
 aiKeyRemoved: 'Furaha waa la tirtiray.',
 aiKeyNone: 'Fure lama kaydin.',
-aiKeyHas: 'Furaha la kaydiyay:'
+aiKeyHas: 'Furaha la kaydiyay:',
+aiKeyStep1: 'Fur console.anthropic.com, kadib is diiwaangeli.',
+aiKeyStep2: 'Billing → ku dar lacag (tusaale $5).',
+aiKeyStep3: 'API Keys → Create Key → Copy, kadib halkan ku dhig.',
+aiKeyFormat: 'Furuhu waa inuu ku bilaabmaa sk-ant-',
+delete: 'Tirtir',
+deleteInvoice: 'Tirtir qaansheegadka',
+deleteConfirm: 'Qaansheegadka {n} ee {s} ({a}) waa laga saarayaa xisaabta iyo haraaga dukaanka. Nuqul buuxa ayaa ku haraya diiwaanka hubinta. Dib looma celin karo.',
+errDelPaid: 'Qaansheegadkan waxaa lagu dabaqay lacag-bixinno. Marka hore buri lacag-bixinnadaas, kadib tirtir qaansheegadka.',
+a_invDel: 'Qaansheegad waa la tirtiray',
+act_delete: 'La tirtiray',
+deleted: 'Waa la tirtiray.'
 }
 };
 
-;(function(){var o={"en": {"aboutDataNote": "This is the standalone version. Every record and uploaded file is stored only on this device, in this browser. Nothing is sent to the internet. Download a backup regularly and keep it somewhere safe: if this device is lost or the browser data is cleared, the backup is the only copy.", "yourName": "Your name", "noDb": "This browser could not open its local storage. Use Chrome, Edge or Safari, and do not use private/incognito mode."}, "tr": {"aboutDataNote": "Bu bağımsız sürümdür. Tüm kayıtlar ve yüklenen dosyalar yalnızca bu cihazda, bu tarayıcıda saklanır. İnternete hiçbir şey gönderilmez. Düzenli olarak yedek indirin ve güvenli bir yerde saklayın: cihaz kaybolursa veya tarayıcı verileri silinirse tek kopya yedektir.", "yourName": "Adınız", "noDb": "Bu tarayıcı yerel depolamayı açamadı. Chrome, Edge veya Safari kullanın; gizli modda açmayın."}, "so": {"aboutDataNote": "Kani waa nuqulka madax-bannaan. Diiwaan kasta iyo fayl kasta oo la soo geliyo waxay ku kaydsan yihiin qalabkan oo kaliya, biraawsarkan gudihiisa. Internet-ka waxba looma diro. Si joogto ah u dag kayd (backup), meel ammaan ahna dhig: haddii qalabku lumo ama xogta biraawsarka la tirtiro, kaydku waa nuqulka kaliya.", "yourName": "Magacaaga", "noDb": "Biraawsarkan ma furi karo kaydka gudaha. Isticmaal Chrome, Edge ama Safari, hana isticmaalin qaabka qarsoon (incognito)."}};for(var l in o)for(var k in o[l])window.I18N[l][k]=o[l][k];})();
+;(function(){var o={"en": {"aiNote": "Answers come from Claude using your own API key (paid per use) and a summary of your records. Check important figures in the ledger.", "aboutDataNote": "This is the standalone version. Every record and uploaded file is stored only on this device, in this browser. Nothing is sent to the internet. Download a backup regularly and keep it somewhere safe: if this device is lost or the browser data is cleared, the backup is the only copy.", "yourName": "Your name", "noDb": "This browser could not open its local storage. Use Chrome, Edge or Safari, and do not use private/incognito mode."}, "tr": {"aiNote": "Cevaplar kendi API anahtarınızla (kullanım başına ücretli) ve kayıtlarınızın özetiyle Claude'dan gelir. Önemli rakamları hesap defterinden kontrol edin.", "aboutDataNote": "Bu bağımsız sürümdür. Tüm kayıtlar ve yüklenen dosyalar yalnızca bu cihazda, bu tarayıcıda saklanır. İnternete hiçbir şey gönderilmez. Düzenli olarak yedek indirin ve güvenli bir yerde saklayın: cihaz kaybolursa veya tarayıcı verileri silinirse tek kopya yedektir.", "yourName": "Adınız", "noDb": "Bu tarayıcı yerel depolamayı açamadı. Chrome, Edge veya Safari kullanın; gizli modda açmayın."}, "so": {"aiNote": "Jawaabaha waxaa bixiya Claude isagoo isticmaalaya furahaaga API (lacag isticmaal kasta) iyo soo koobid diiwaanadaada. Tirooyinka muhiimka ah ka hubi buugga xisaabta.", "aboutDataNote": "Kani waa nuqulka madax-bannaan. Diiwaan kasta iyo fayl kasta oo la soo geliyo waxay ku kaydsan yihiin qalabkan oo kaliya, biraawsarkan gudihiisa. Internet-ka waxba looma diro. Si joogto ah u dag kayd (backup), meel ammaan ahna dhig: haddii qalabku lumo ama xogta biraawsarka la tirtiro, kaydku waa nuqulka kaliya.", "yourName": "Magacaaga", "noDb": "Biraawsarkan ma furi karo kaydka gudaha. Isticmaal Chrome, Edge ama Safari, hana isticmaalin qaabka qarsoon (incognito)."}};for(var l in o)for(var k in o[l])window.I18N[l][k]=o[l][k];})();
 
 </script>
 <script>
@@ -1986,6 +2019,7 @@ function openInv(id) {
     '<h4>' + t('attachments') + '</h4>' + fileLinks(i.attachments) +
     '<h4>' + t('paymentsApplied') + '</h4>' + (pays.length ? '<table class="stack"><thead><tr><th>' + t('date') + '</th><th>' + t('txnId') + '</th><th>' + t('method') + '</th><th class="n">' + t('applied') + '</th></tr></thead><tbody>' + pays.map(p => '<tr class="click' + (p.voided ? ' void' : '') + '" data-act="openPay" data-id="' + esc(p.id) + '"><td>' + fdate(p.date) + '</td><td>' + esc(p.txn) + '</td><td>' + t('m_' + p.method) + '</td><td class="n">' + num(p.allocations.find(a => a.invoiceId === id).amount) + '</td></tr>').join('') + '</tbody></table>' : '<p class="mute">' + t('noPayments') + '</p>') +
     '<div class="mfoot">' +
+    (can('void') ? '<button class="btn dan" data-act="delInv" data-id="' + esc(id) + '">🗑 ' + t('delete') + '</button>' : '') +
     (can('void') && !i.voided ? '<button class="btn dan" data-act="voidInv" data-id="' + esc(id) + '">' + t('void') + '</button>' : '') +
     (can('approve') && !i.approved && !i.voided ? '<button class="btn" data-act="approveInv" data-id="' + esc(id) + '">✓ ' + t('approve') + '</button>' : '') +
     (canEdit ? '<a class="btn" href="#invoice-edit-' + esc(id) + '" data-act="close">' + t('edit') + '</a>' : '') +
@@ -2062,7 +2096,7 @@ function invFormBind(id) {
     if (k === 'qty' || k === 'price') { const p = Number($('[data-k=price]', tr).value); if ($('[data-k=price]', tr).value !== '') $('[data-k=lt]', tr).value = r2(q * p); }
     else if (k === 'lt') { const lt = Number($('[data-k=lt]', tr).value); $('[data-k=price]', tr).value = q && $('[data-k=lt]', tr).value !== '' ? Math.round(lt / q * 10000) / 10000 : ''; }
   });
-  const af = $('#aiFile'); if (af) af.onchange = () => { if (af.files[0]) aiScanInvoice(af.files[0]); af.value = ''; };
+  const af = $('#aiFile'); if (af) af.onchange = () => { const fl = af.files[0]; af.value = ''; if (!fl) return; if (needKey()) aiKeyForm(() => aiScanInvoice(fl)); else aiScanInvoice(fl); };
   f.addEventListener('input', calc);
   f.addEventListener('change', calc);
   $('#addIt').onclick = () => { $('#itb').insertAdjacentHTML('beforeend', itemRow({}, $$('#itb tr').length)); calc(); $('#itb tr:last-child input').focus(); };
@@ -2746,6 +2780,17 @@ const ACT = {
     try { await db.collection('invoices').doc(id).update({ voided: true, voidedAt: nowISO(), voidedBy: ME.id, voidReason: r }); await writeAudit('void', 'invoice', id, t('a_invVoid') + ' ' + i.number + ' — ' + supName(i.supplierId) + ' — ' + r, { voided: false }, { voided: true, voidReason: r }); toast(t('saved')); }
     catch (e) { toast(errMsg(e), 1); }
   },
+  delInv: async id => {
+    const i = S.inv.get(id); if (!i) return;
+    if ([...S.pay.values()].some(p => !p.voided && (p.allocations || []).some(a => a.invoiceId === id))) { toast(t('errDelPaid'), 1); return; }
+    const r = await ask(t('deleteInvoice') + ' ' + i.number, t('deleteConfirm', { n: i.number, s: supName(i.supplierId), a: i.currency + ' ' + num(i.total) }), t('delete'), true); if (!r) return;
+    try {
+      const before = { ...i }; delete before.id;
+      await db.doc('invoices/' + id).delete();
+      await writeAudit('delete', 'invoice', id, t('a_invDel') + ' ' + i.number + ' — ' + supName(i.supplierId) + ' — ' + i.currency + ' ' + num(i.total) + ' — ' + r, before, null);
+      closeModal(); toast(t('deleted'));
+    } catch (e) { toast(errMsg(e), 1); }
+  },
   voidPay: async id => {
     const p = S.pay.get(id);
     const r = await ask(t('voidPayment'), t('voidConfirm'), t('void'), true); if (!r) return;
@@ -3054,8 +3099,22 @@ function aiContext() {
   for (const p of pays) lines.push(supName(p.supplierId) + ' | ' + p.date + ' | ' + p.amount + ' | ' + (p.account || p.method) + ' | ' + (p.invoiceRefs || ''));
   return lines.join('\n').slice(0, 120000);
 }
+function aiKeyForm(then) {
+  modal('<h3><span>✨ ' + t('aiKeyTitle') + '</span><button class="btn sm" data-act="close">✕</button></h3><p>' + t('aiKeyNote') + '</p>' +
+    '<ol class="note" style="padding-inline-start:18px"><li>' + t('aiKeyStep1') + '</li><li>' + t('aiKeyStep2') + '</li><li>' + t('aiKeyStep3') + '</li></ol>' +
+    '<label for="aiKeyIn2">API key</label><input id="aiKeyIn2" type="password" autocomplete="off" placeholder="sk-ant-…"><p class="err" id="aiKeyErr"></p>' +
+    '<div class="mfoot"><a class="btn" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a><button class="btn pri" id="aiKeyOk">' + t('aiKeySave') + '</button></div>', b => {
+    $('#aiKeyOk', b).onclick = () => {
+      const k = $('#aiKeyIn2', b).value.trim();
+      if (!/^sk-ant-/.test(k)) { $('#aiKeyErr', b).textContent = t('aiKeyFormat'); return; }
+      window.LOCAL_AI.setKey(k); closeModal(); toast(t('aiKeySaved')); then && then();
+    };
+  });
+}
+const needKey = () => window.LOCAL_AI && !window.LOCAL_AI.hasKey();
 let aiTurns = [], aiCtl = null;
 function aiChat() {
+  if (needKey()) { aiKeyForm(aiChat); return; }
   modal('<h3><span>✨ ' + t('aiAsk') + '</span><button class="btn sm" data-act="close">✕</button></h3><div id="aiLog" class="ailog"><div class="aib a"><b>Claude</b><p>' + t('aiHello') + '</p></div></div>' +
     '<div class="aisug">' + ['aiQ1', 'aiQ2', 'aiQ3'].map(k => '<button class="btn sm" data-q="' + esc(t(k)) + '">' + t(k) + '</button>').join('') + '</div>' +
     '<form id="aiF" class="aiform"><input id="aiIn" autocomplete="off" placeholder="' + t('aiPh') + '" aria-label="' + t('aiPh') + '"><button class="btn pri" id="aiGo">' + t('aiSend') + '</button></form><p class="note">' + t('aiNote') + '</p>', b => {
