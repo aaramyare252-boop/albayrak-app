@@ -27,7 +27,7 @@ Wax config ah looma baahna.
 
 YAA MAXAA SAMEEYN KARA
    Maamulaha : wax walba — lacag, oggolaansho, tirtir, warbixinno, isticmaalayaal, audit.
-   Iibiye    : arag, ku dar/wax ka beddel biil, ku dar dukaan. (Lacag iyo tirtir: maya.)
+   Iibiye    : arag, ku dar/wax ka beddel biil, ku dar dukaan, la dag / daabac warbixinnada (PDF, Excel). (Lacag iyo tirtir: maya.)
 
 AMNIGA: password + PIN, xiritaan 10 daqiiqo, Firebase rules, audit log aan la tirtiri karin.
 KAYD: More → Settings → Dag kayd — bishii hal mar.

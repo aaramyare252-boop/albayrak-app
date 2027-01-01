@@ -1688,7 +1688,7 @@ const NEED = ['suppliers', 'invoices', 'payments', 'projects', 'appusers', 'sett
 const ALLP = ['view','addInvoice','editInvoice','addPayment','approve','export','void','suppliers','users','settings','audit'];
 const PERMS = {
   admin: ALLP,
-  purchaser: ['view','addInvoice','editInvoice','suppliers']
+  purchaser: ['view','addInvoice','editInvoice','suppliers','export']
 };
 const ROLES = ['admin','purchaser'];
 function role() { if (ME.owner) return 'admin'; const u = ME.id && S.usr.get(ME.id); return u && !u.disabled ? (u.role === 'admin' ? 'admin' : 'purchaser') : null; }
