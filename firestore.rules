@@ -54,8 +54,7 @@ service cloud.firestore {
 
     match /invoices/{id} {
       allow read: if isMember();
-      allow create: if isAdmin() || (isMember() && request.resource.data.get('approved', false) == false && request.resource.data.get('voided', false) == false);
-      allow update: if isAdmin() || (isMember() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(adminFields()));
+      allow create, update: if isAdmin();
       allow delete: if isAdmin();
     }
 
