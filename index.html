@@ -900,7 +900,7 @@ window.FB_CONFIG = {"apiKey":"AIzaSyAFTHJvP7Jt9t6VXyCX81Fven-LetesV_c","authDoma
   const db = { doc: docRef, collection: p => query(fs.collection(p), p) };
 
   /* ---------- first sign-in: the first person becomes the owner and the shops are created ---------- */
-  const SHOPS = [['hilaac', 'Hilaac Spare Parts'], ['guleed', 'Guleed Construction Materials'], ['khayre', 'Khayre Construction Materials'], ['sunway', 'Sunway Electronics'], ['sagal', 'Sagal Plumbing Items'], ['dooro', 'Dooro Shop General Trading'], ['shanka', 'Shankar Electronics'], ['arabnile', 'Arab Nile'], ['hooyo', 'Hooyo Electronics'], ['sareco', 'SARECO'], ['maskan', 'Maskan Plumbers Co'], ['dhamees', 'Dhamees Group'], ['midnimo', 'Midnimo Electronic'], ['mogdishoprint', 'Mogdisho Digital Printing'], ['alphasteel', 'Alpha Steel']];
+  const SHOPS = [['hilaac', 'Hilaac Spare Parts'], ['guleed', 'Guleed Construction Materials'], ['khayre', 'Khayre Construction Materials'], ['sunway', 'Sunway Electronics'], ['sagal', 'Sagal Plumbing Items'], ['dooro', 'Dooro Shop General Trading'], ['shanka', 'Shankar Electronics'], ['arabnile', 'Arab Nile'], ['hooyo', 'Hooyo Electronics'], ['sareco', 'SARECO'], ['maskan', 'Maskan Plumbers Co'], ['midnimo', 'Midnimo Electronic'], ['mogdishoprint', 'Mogdisho Digital Printing'], ['alphasteel', 'Alpha Steel']];
   let ownerId = null;
   const profiles = new Map();
   async function bootstrap(u) {
@@ -2622,7 +2622,7 @@ function buildRep() {
   switch (f.type) {
     case 'allDebt': {
       const cols = [{ l: t('supplier') }, ...curCol, { l: t('previousBalance'), type: 'money' }, { l: t('totalPayments'), type: 'money' }, { l: t('outstanding'), type: 'money' }];
-      const so = [...S.sup.values()].filter(s => !f.sup || s.id === f.sup).map(s => ({ s, x: D.sup.get(s.id) })).sort((a, b) => b.x.bal - a.x.bal);
+      const so = [...S.sup.values()].filter(s => f.sup ? s.id === f.sup : !s.inactive).map(s => ({ s, x: D.sup.get(s.id) })).sort((a, b) => b.x.bal - a.x.bal);
       const rows = so.map(o => [o.s.name, ...(mcol ? [o.x.cur] : []), o.x.open, o.x.pays, o.x.bal]);
       sub.push(t('asOf') + ' ' + fdate(today()));
       return { ...fin(t('r_allDebt'), cols, rows, mcol ? 1 : null), links: so.map(o => 'supplier-' + o.s.id), cards: 1 };
@@ -2923,7 +2923,7 @@ V.search = {
   render() { return '<div id="res"></div>'; },
   results() {
     const q = F.gs.trim(); if (!q) return '<div class="panel empty">' + t('typeToSearch') + '</div>';
-    const ss = [...S.sup.values()].filter(s => has(s.name, q) || has(s.phone, q) || has(s.contactPerson, q));
+    const ss = [...S.sup.values()].filter(s => !s.inactive && has(s.name, q) || has(s.phone, q) || has(s.contactPerson, q));
     const is = [...S.inv.values()].filter(i => has(i.number, q) || has(i.ref, q) || (i.items || []).some(it => has(it.desc, q)) || fdate(i.date).includes(q));
     const ps = [...S.pay.values()].filter(p => has(p.txn, q) || has(p.reference, q) || fdate(p.date).includes(q));
     return '<div class="panel"><h2>' + t('nav_suppliers') + ' (' + ss.length + ')</h2>' + (ss.length ? '<div class="bars">' + ss.map(s => '<div class="row" data-act="openSup" data-id="' + esc(s.id) + '"><b>' + esc(s.name) + '</b><span></span><span class="red">' + money(D.sup.get(s.id).bal, D.sup.get(s.id).cur) + '</span></div>').join('') + '</div>' : '<p class="mute">—</p>') + '</div>' +
@@ -3485,7 +3485,7 @@ async function aiScanInvoice(file) {
       'One item per written line; keep the description as written. A line with only an amount (for example transport "Mooto") has qty and price null. amount is the line amount. total is the written Total. ' +
       'shop must be the closest match from this list, or the name printed on the invoice if none match: ' + JSON.stringify(shops), { images: [file], modelTier: 'default', cache: false });
     if (!r || !Array.isArray(r.items)) throw { code: 'invalid_json' };
-    const shop = [...S.sup.values()].find(s => norm(s.name) === norm(r.shop)) || [...S.sup.values()].find(s => r.shop && (norm(s.name).includes(norm(r.shop)) || norm(r.shop).includes(norm(s.name).split(' ')[0])));
+    const shop = [...S.sup.values()].filter(s => !s.inactive).find(s => norm(s.name) === norm(r.shop)) || [...S.sup.values()].filter(s => !s.inactive).find(s => r.shop && (norm(s.name).includes(norm(r.shop)) || norm(r.shop).includes(norm(s.name).split(' ')[0])));
     if (shop && !$('#fSup').disabled) { $('#fSup').value = shop.id; }
     if (/^\d{4}-\d{2}-\d{2}$/.test(r.date || '')) $('#fDate').value = r.date;
     if (r.invoiceNo) $('#fNo').value = String(r.invoiceNo).trim();
@@ -3506,7 +3506,7 @@ async function aiScanInvoice(file) {
 }
 function aiContext() {
   const lines = ['Today: ' + today(), 'Currency: amounts are in each shop\'s currency (mostly USD).', '', 'SHOPS (name | we owe | purchases | payments | open invoices):'];
-  for (const s of S.sup.values()) { const x = D.sup.get(s.id); lines.push(s.name + ' | ' + x.cur + ' ' + x.bal + ' | ' + x.purch + ' | ' + x.pays + ' | ' + x.nOpen); }
+  for (const s of S.sup.values()) { if (s.inactive) continue; const x = D.sup.get(s.id); lines.push(s.name + ' | ' + x.cur + ' ' + x.bal + ' | ' + x.purch + ' | ' + x.pays + ' | ' + x.nOpen); }
   const open = [...S.inv.values()].filter(i => !i.voided && D.inv.get(i.id).rem > 0).sort((a, b) => a.date.localeCompare(b.date));
   lines.push('', 'OPEN INVOICES (shop | invoice no | date | talep no | total | remaining):');
   for (const i of open.slice(-300)) lines.push(supName(i.supplierId) + ' | ' + i.number + ' | ' + i.date + ' | ' + (i.requestNo || '') + ' | ' + i.total + ' | ' + D.inv.get(i.id).rem);
