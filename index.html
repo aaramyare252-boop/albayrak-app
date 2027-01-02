@@ -2705,8 +2705,8 @@ function stmtRep(sid, from, to) {
     title: t('r_statement') + ' — ' + s.name,
     sub: [(from || to) ? t('period') + ': ' + (fdate(from) || '…') + ' – ' + (fdate(to) || fdate(today())) : t('fullHistory')],
     kv: [[t('stTotalInv'), c + ' ' + num(L.cred)], [t('stTotalPaid'), c + ' ' + num(L.deb)], [t('stBalDue'), c + ' ' + num(-L.close)]],
-    cols: [{ l: t('date') }, { l: t('stInvNo') }, { l: t('stItems') }, { l: t('amount'), type: 'money' }, { l: t('paid'), type: 'money' }, { l: t('balance'), type: 'money' }],
-    rows, foot: [t('repTotal'), '', '', L.cred, L.deb, -L.close]
+    cols: [{ l: t('date') }, { l: t('stInvNo') }, { l: t('amount'), type: 'money' }, { l: t('paid'), type: 'money' }, { l: t('balance'), type: 'money' }],
+    rows: rows.map(r => r[2] === t('balanceBF') ? [r[0], t('balanceBF'), r[3], r[4], r[5]] : [r[0], r[1], r[3], r[4], r[5]]), foot: [t('repTotal'), '', L.cred, L.deb, -L.close]
   };
 }
 const up = s => String(s).toLocaleUpperCase(lang === 'tr' ? 'tr-TR' : 'en-US');
